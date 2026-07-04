@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Mi Plata</title>
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#15302A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Plata">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#15302A; --bg2:#1C3D35; --bg3:#244a40;
+  --surface:#F7F4EC; --surface2:#FFFFFF;
+  --ink:#16241F; --ink-soft:#4A5C54; --muted:#8A9A90;
+  --line:#E6E0D1; --line-dk:rgba(255,255,255,.10);
+  --ok:#2FB37D; --ok-deep:#1F8E62;
+  --save:#E3B23C; --save-deep:#C8941F;
+  --spend:#DB5B40; --over:#D2452F; --warn:#E08A2E;
+  --disp: 'Space Grotesk', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --r:18px; --r-sm:12px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--body); background:var(--bg); color:var(--ink);
+  -webkit-font-smoothing:antialiased; overscroll-behavior-y:none;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit;font-size:16px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.disp{font-family:var(--disp)}
+
+/* shell */
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+main{flex:1;padding:0 16px 120px;overflow-y:auto}
+.view{display:none;animation:fade .25s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* header */
+header{padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 8px;color:var(--surface)}
+.month{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.hero{margin-top:14px;background:linear-gradient(150deg,var(--bg2),var(--bg3));border-radius:24px;padding:22px;border:1px solid var(--line-dk)}
+.hero .lbl{font-size:13px;color:#A9BDB2;font-weight:500}
+.hero .big{font-family:var(--mono);font-size:clamp(34px,11vw,46px);font-weight:700;color:var(--surface);margin-top:4px;letter-spacing:-.03em}
+.hero .row{display:flex;gap:10px;margin-top:16px}
+.chip{flex:1;background:rgba(255,255,255,.06);border-radius:14px;padding:11px 13px}
+.chip .k{font-size:11px;color:#9FB3A8;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.chip .v{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:3px}
+.chip.save .v{color:var(--save)}
+
+/* loose money alert */
+.loose{margin:14px 0 2px;background:#3a2a17;border:1px solid #6b4d24;border-radius:16px;padding:14px 16px;color:#F4E6C9;display:flex;gap:12px;align-items:center}
+.loose .amt{font-family:var(--mono);font-weight:700;color:var(--save)}
+.loose button{margin-left:auto;background:var(--save);color:#3a2a17;font-weight:700;padding:9px 14px;border-radius:11px;font-size:13px;white-space:nowrap}
+
+/* section on light cards */
+main{background:var(--surface);border-radius:28px 28px 0 0;margin-top:14px;padding-top:20px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:6px 2px 12px}
+.sec-h h2{font-family:var(--disp);font-size:18px;font-weight:600;color:var(--ink)}
+.sec-h .sub{font-size:12px;color:var(--muted)}
+
+/* envelope card */
+.env{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;margin-bottom:11px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.env .top{display:flex;align-items:center;gap:11px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.env .name{font-weight:600;font-size:15px;color:var(--ink)}
+.env .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--save-deep);background:#FBF1D6;padding:2px 7px;border-radius:6px}
+.env .bal{margin-left:auto;font-family:var(--mono);font-weight:700;font-size:16px}
+.env .meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:11px;font-family:var(--mono)}
+.bar{height:8px;background:#EFEadb;border-radius:99px;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .4s ease}
+.bal.neg{color:var(--over)}
+
+/* buttons */
+.fab-row{position:fixed;left:0;right:0;bottom:calc(70px + var(--safe-b));display:flex;gap:12px;justify-content:center;padding:0 16px;max-width:480px;margin:0 auto;pointer-events:none}
+.fab-row button{pointer-events:auto;flex:1;max-width:210px;padding:15px;border-radius:16px;font-weight:700;font-size:15px;font-family:var(--disp);box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:8px}
+.fab-in{background:var(--ok);color:#06251a}
+.fab-out{background:var(--ink);color:var(--surface)}
+
+/* bottom nav */
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:var(--surface2);border-top:1px solid var(--line);display:flex;padding:8px 6px calc(8px + var(--safe-b));z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:600;padding:4px 0}
+nav button svg{width:23px;height:23px}
+nav button.on{color:var(--ok-deep)}
+
+/* registro */
+.tx{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.tx .ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:700;font-family:var(--mono)}
+.tx .info{min-width:0}
+.tx .t1{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t2{font-size:11.5px;color:var(--muted);margin-top:1px}
+.tx .a{margin-left:auto;font-family:var(--mono);font-weight:700;font-size:15px;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:14px;line-height:1.5}
+
+/* reflexion */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:18px}
+.kpi{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:15px}
+.kpi .k{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font-family:var(--mono);font-size:22px;font-weight:700;margin-top:5px}
+.kpi.big{grid-column:1/-1;background:linear-gradient(150deg,var(--bg2),var(--bg3));border:none;color:var(--surface)}
+.kpi.big .k{color:#A9BDB2}
+.qbox{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:14px}
+.qbox h3{font-family:var(--disp);font-size:15px;margin-bottom:6px}
+.qbox p{font-size:13px;color:var(--ink-soft);line-height:1.55;margin-bottom:12px}
+.qbox textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:12px;padding:11px;font-family:var(--body);font-size:14px;resize:vertical;color:var(--ink)}
+.spentbar{margin-top:9px}
+.spentbar .lab{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+.spentbar .lab .amt{font-family:var(--mono);font-weight:600}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(10,20,16,.55);backdrop-filter:blur(3px);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:480px;border-radius:26px 26px 0 0;padding:22px 20px calc(26px + var(--safe-b));max-height:92vh;overflow-y:auto;animation:up .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet h2{font-family:var(--disp);font-size:20px;margin-bottom:4px}
+.sheet .desc{font-size:13px;color:var(--ink-soft);margin-bottom:18px;line-height:1.5}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:7px;text-transform:uppercase;letter-spacing:.04em}
+.amount-in{display:flex;align-items:center;background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:4px 14px}
+.amount-in:focus-within{border-color:var(--ok)}
+.amount-in span{font-family:var(--mono);font-weight:700;color:var(--muted);font-size:20px}
+.amount-in input{flex:1;border:none;background:none;padding:14px 8px;font-family:var(--mono);font-weight:700;font-size:24px;outline:none;color:var(--ink);width:100%}
+.txt-in{width:100%;background:var(--surface2);border:2px solid var(--line);border-radius:12px;padding:13px;outline:none;color:var(--ink)}
+.txt-in:focus{border-color:var(--ok)}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{border:2px solid var(--line);background:var(--surface2);padding:9px 13px;border-radius:11px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;color:var(--ink)}
+.pick button.sel{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.pick button.sel .dot{box-shadow:0 0 0 2px var(--surface)}
+.btn{width:100%;padding:16px;border-radius:15px;font-weight:700;font-size:16px;font-family:var(--disp);margin-top:6px}
+.btn-pri{background:var(--ok);color:#06251a}
+.btn-save{background:var(--save);color:#3a2a17}
+.btn-dark{background:var(--ink);color:var(--surface)}
+.btn-ghost{background:none;color:var(--ink-soft);font-weight:600}
+.btn-danger{background:none;color:var(--over);font-weight:600;border:1px solid var(--line)}
+.colorpick{display:flex;gap:9px;flex-wrap:wrap}
+.colorpick button{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
+.colorpick button.sel{border-color:var(--ink)}
+
+/* reparto rows */
+.rep-head{background:var(--ink);color:var(--surface);border-radius:16px;padding:16px;margin-bottom:16px;text-align:center}
+.rep-head .k{font-size:12px;color:#9FB3A8;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.rep-head .v{font-family:var(--mono);font-size:34px;font-weight:700;margin-top:4px}
+.rep-head .v.done{color:var(--ok)}
+.rep-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
+.rep-row .name{font-weight:600;font-size:14px;flex:1;display:flex;align-items:center;gap:9px}
+.rep-row .mini{display:flex;align-items:center;background:var(--surface2);border:2px solid var(--line);border-radius:10px;padding:0 9px;width:118px}
+.rep-row .mini:focus-within{border-color:var(--ok)}
+.rep-row .mini span{font-family:var(--mono);color:var(--muted);font-size:13px}
+.rep-row .mini input{width:100%;border:none;background:none;padding:9px 5px;font-family:var(--mono);font-weight:700;font-size:15px;outline:none;text-align:right;color:var(--ink)}
+.rep-row.first .name .tag{font-size:10px}
+.checklist{margin-bottom:10px}
+.check-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:13px 14px;border:2px solid var(--line);background:var(--surface2);border-radius:13px;margin-bottom:9px;font-size:15px;font-weight:600;color:var(--ink)}
+.check-row.on{border-color:var(--ink)}
+.check-row .cname{flex:1}
+.check-row .tag{font-size:10px;color:var(--save-deep);background:#FBF1D6;padding:2px 7px;border-radius:6px;font-weight:700}
+.check-row .box{width:25px;height:25px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:#06251a;font-weight:800;font-size:15px;flex:none}
+.check-row.on .box{background:var(--ok);border-color:var(--ok)}
+
+/* warning */
+.warn-sheet .ico{width:54px;height:54px;border-radius:50%;background:#FBE3DC;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.warn-sheet{text-align:center}
+.warn-sheet .nudge{background:#FBF1D6;border-radius:13px;padding:13px;font-size:13px;color:#6b531c;margin:14px 0;line-height:1.5}
+
+.tiny{font-size:12px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.5}
+.link{color:var(--ok-deep);font-weight:600;text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="month" id="monthLbl">—</div>
+    <div class="hero">
+      <div class="lbl">Disponible para gastar</div>
+      <div class="big mono" id="heroAvail">Bs 0</div>
+      <div class="row">
+        <div class="chip save"><div class="k">Ahorrado</div><div class="v mono" id="heroSave">Bs 0</div></div>
+        <div class="chip"><div class="k">Entró este mes</div><div class="v mono" id="heroIn">Bs 0</div></div>
+      </div>
+    </div>
+    <div id="looseSlot"></div>
+  </header>
+
+  <main>
+    <!-- INICIO -->
+    <section class="view on" id="v-home">
+      <div class="sec-h"><h2>Tus sobres</h2><span class="sub" id="envCount"></span></div>
+      <div id="envList"></div>
+    </section>
+
+    <!-- SOBRES -->
+    <section class="view" id="v-env">
+      <div class="sec-h"><h2>Editar sobres</h2></div>
+      <p class="tiny" style="text-align:left;margin:0 2px 14px">Cada sobre es un destino con un tope mensual. La plata que asignás vive acá hasta que la gastás.</p>
+      <div id="envEdit"></div>
+      <button class="btn btn-dark" id="addEnv" style="margin-top:8px">+ Nuevo sobre</button>
+      <div class="field" style="margin-top:26px">
+        <label>Págate primero — % sugerido al ahorro</label>
+        <div class="amount-in"><span>%</span><input type="number" id="payPct" inputmode="numeric" min="0" max="90"></div>
+        <p class="tiny" style="text-align:left;margin-top:8px">Cuando entra plata, este % salta primero al ahorro, antes de repartir el resto.</p>
+      </div>
+      <div class="field" style="margin-top:26px">
+        <label>Respaldo de tus datos</label>
+        <p class="tiny" style="text-align:left;margin:0 0 12px">Tu plata vive solo en este teléfono. Guardá una copia cada tanto o pasala a otro dispositivo.</p>
+        <button class="btn btn-dark" id="btnExport">Exportar respaldo</button>
+        <button class="btn btn-danger" id="btnImport" style="margin-top:10px">Importar respaldo</button>
+        <input type="file" id="fileImport" accept="application/json,.json" style="display:none">
+      </div>
+    </section>
+
+    <!-- REGISTRO -->
+    <section class="view" id="v-log">
+      <div class="sec-h"><h2>Movimientos</h2><span class="sub" id="logCount"></span></div>
+      <div id="logList"></div>
+    </section>
+
+    <!-- REFLEXION -->
+    <section class="view" id="v-ref">
+      <div class="sec-h"><h2>Reflexión del mes</h2></div>
+      <div id="refBody"></div>
+    </section>
+  </main>
+
+  <div class="fab-row" id="fabRow">
+    <button class="fab-out" id="btnGasto">− Gasto</button>
+    <button class="fab-in" id="btnIngreso">+ Entró plata</button>
+  </div>
+
+  <nav>
+    <button data-v="home" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Inicio</button>
+    <button data-v="log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>
+      Registro</button>
+    <button data-v="ref">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m5 14V9m5 10V12m5 7V7" stroke-linecap="round"/></svg>
+      Reflexión</button>
+    <button data-v="env">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6" stroke-linecap="round"/></svg>
+      Sobres</button>
+  </nav>
+</div>
+
+<!-- SCRIM / SHEETS -->
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ---------- storage (local, con respaldo en memoria) ---------- */
+const Store=(()=>{let mem={},ok=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){ok=false}
+return{get(k,d){try{if(ok){const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}}catch(e){}return k in mem?mem[k]:d},
+set(k,v){try{if(ok){localStorage.setItem(k,JSON.stringify(v));return}}catch(e){}mem[k]=v}}})();
+
+/* ---------- estado ---------- */
+const COLORS=['#2FB37D','#E3B23C','#DB5B40','#4A90D9','#9B6BD6','#E0732E','#3FB0A8','#C44569'];
+const DEFAULT_ENV=[
+  {name:'Ahorro',color:'#E3B23C',type:'ahorro',limit:0,assigned:0,balance:0,rec:10},
+  {name:'Esenciales',color:'#2FB37D',type:'gasto',limit:0,assigned:0,balance:0,rec:44},
+  {name:'Comida fuera',color:'#DB5B40',type:'gasto',limit:0,assigned:0,balance:0,rec:14},
+  {name:'Transporte',color:'#4A90D9',type:'gasto',limit:0,assigned:0,balance:0,rec:14},
+  {name:'Ocio',color:'#9B6BD6',type:'gasto',limit:0,assigned:0,balance:0,rec:10},
+  {name:'Mascota',color:'#3FB0A8',type:'gasto',limit:0,assigned:0,balance:0,rec:7},
+  {name:'Imprevistos',color:'#E0732E',type:'gasto',limit:0,assigned:0,balance:0,rec:10}
+];
+let S=Store.get('miplata',null);
+if(!S){
+  S={envelopes:DEFAULT_ENV.map((e,i)=>({id:'e'+i+'_'+Date.now(),...e})),txns:[],unassigned:0,payPct:10,notes:{}};
+  Store.set('miplata',S);
+}
+// migración: peso recomendado por defecto
+S.envelopes.forEach(e=>{if(e.rec==null)e.rec=e.type==='ahorro'?S.payPct:10});
+function save(){Store.set('miplata',S)}
+
+/* ---------- helpers ---------- */
+const fmt=n=>new Intl.NumberFormat('es-BO',{style:'currency',currency:'BOB',maximumFractionDigits:(Math.abs(n)%1===0?0:2)}).format(n||0).replace('BOB','Bs');
+const ym=d=>{const x=new Date(d);return x.getFullYear()+'-'+(x.getMonth()+1)};
+const nowYM=()=>ym(Date.now());
+const envById=id=>S.envelopes.find(e=>e.id===id);
+const monthTxns=()=>S.txns.filter(t=>ym(t.date)===nowYM());
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- derivados ---------- */
+function totals(){
+  const m=monthTxns();
+  let ing=0,gas=0,ahor=0;
+  m.forEach(t=>{
+    if(t.type==='ingreso')ing+=t.amount;
+    if(t.type==='gasto'){gas+=t.amount; if(envById(t.envId)?.type==='ahorro')ahor-=t.amount;}
+    if(t.type==='asignacion'&&envById(t.envId)?.type==='ahorro')ahor+=t.amount;
+  });
+  const avail=S.envelopes.filter(e=>e.type!=='ahorro').reduce((a,e)=>a+e.balance,0);
+  const saved=S.envelopes.filter(e=>e.type==='ahorro').reduce((a,e)=>a+e.balance,0);
+  return{ing,gas,ahor,avail,saved};
+}
+
+/* ---------- render ---------- */
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function render(){
+  const t=totals();
+  const d=new Date();
+  $('#monthLbl').textContent=MES[d.getMonth()]+' '+d.getFullYear();
+  $('#heroAvail').textContent=fmt(t.avail);
+  $('#heroSave').textContent=fmt(t.saved);
+  $('#heroIn').textContent=fmt(t.ing);
+  renderLoose();
+  renderEnvList();
+  renderEnvEdit();
+  renderLog();
+  renderRef();
+  save();
+}
+
+function renderLoose(){
+  const slot=$('#looseSlot');slot.innerHTML='';
+  if(S.unassigned>0.001){
+    const b=el('div','loose',`<div>Tenés <span class="amt mono">${fmt(S.unassigned)}</span> sin asignar.<br><span style="font-size:12px;opacity:.85">Eso es justo lo que se suele fundir.</span></div>`);
+    const btn=el('button',null,'Repartir');
+    btn.onclick=openReparto;
+    b.appendChild(btn);slot.appendChild(b);
+  }
+}
+
+function barColor(p){return p>1?'var(--over)':p>=.8?'var(--warn)':'var(--ok)'}
+
+function renderEnvList(){
+  const list=$('#envList');list.innerHTML='';
+  $('#envCount').textContent=S.envelopes.length+' sobres';
+  S.envelopes.forEach(e=>{
+    const spent=e.assigned-e.balance;
+    const isAh=e.type==='ahorro';
+    const val=isAh?e.balance:spent;
+    const p=e.assigned>0?val/e.assigned:0;
+    const neg=e.balance<-0.001;
+    const c=el('div','env');
+    c.innerHTML=`<div class="top">
+        <span class="dot" style="background:${e.color}"></span>
+        <span class="name">${esc(e.name)}</span>
+        ${e.type==='ahorro'?'<span class="tag">Ahorro</span>':''}
+        <span class="bal mono ${neg?'neg':''}">${fmt(e.balance)}</span>
+      </div>
+      ${e.assigned>0?`<div class="bar"><i style="width:${Math.min(100,p*100)}%;background:${isAh?'var(--save)':barColor(p)}"></i></div>
+      <div class="meta"><span>${isAh?'Guardado':'Gastado'} ${fmt(val<0?0:val)}</span><span>de ${fmt(e.assigned)}</span></div>`:`<div class="meta" style="margin-top:9px"><span>Sin plata asignada aún</span></div>`}`;
+    list.appendChild(c);
+  });
+}
+
+function renderEnvEdit(){
+  const w=$('#envEdit');w.innerHTML='';
+  $('#payPct').value=S.payPct;
+  S.envelopes.forEach(e=>{
+    const r=el('div','env');
+    r.innerHTML=`<div class="top"><span class="dot" style="background:${e.color}"></span><span class="name">${esc(e.name)}</span>${e.type==='ahorro'?'<span class="tag">Ahorro</span>':''}<span class="bal mono" style="font-size:13px;color:var(--muted)">${fmt(e.balance)}</span></div>`;
+    r.style.cursor='pointer';
+    r.onclick=()=>openEnvForm(e);
+    w.appendChild(r);
+  });
+}
+
+function renderLog(){
+  const w=$('#logList');w.innerHTML='';
+  const tx=[...S.txns].filter(t=>t.type!=='asignacion').sort((a,b)=>b.date-a.date);
+  $('#logCount').textContent=tx.length+' movimientos';
+  if(!tx.length){w.appendChild(el('div','empty','Todavía no hay movimientos.<br>Registrá lo que entra y lo que gastás.'));return}
+  tx.slice(0,200).forEach(t=>{
+    const inc=t.type==='ingreso';
+    const e=envById(t.envId);
+    const d=new Date(t.date);
+    const row=el('div','tx');
+    row.innerHTML=`<div class="ic" style="background:${inc?'#DDF3E8':'#FBE3DC'};color:${inc?'var(--ok-deep)':'var(--over)'}">${inc?'+':'−'}</div>
+      <div class="info"><div class="t1">${esc(t.note)||(inc?'Ingreso':(e?esc(e.name):'Gasto'))}</div>
+      <div class="t2">${inc?'Entró':(e?esc(e.name):'Gasto')} · ${d.getDate()} ${MES[d.getMonth()].slice(0,3)}</div></div>
+      <div class="a" style="color:${inc?'var(--ok-deep)':'var(--ink)'}">${inc?'+':'−'}${fmt(t.amount)}</div>`;
+    w.appendChild(row);
+  });
+}
+
+function renderRef(){
+  const t=totals();const w=$('#refBody');w.innerHTML='';
+  const rate=t.ing>0?Math.round(t.ahor/t.ing*100):0;
+  const grid=el('div','kpis');
+  grid.innerHTML=`
+    <div class="kpi big"><div class="k">Tasa de ahorro del mes</div><div class="v">${rate}%</div></div>
+    <div class="kpi"><div class="k">Entró</div><div class="v" style="color:var(--ok-deep)">${fmt(t.ing)}</div></div>
+    <div class="kpi"><div class="k">Gastaste</div><div class="v" style="color:var(--over)">${fmt(t.gas)}</div></div>
+    <div class="kpi"><div class="k">Ahorrado (mes)</div><div class="v" style="color:var(--save-deep)">${fmt(t.ahor)}</div></div>
+    <div class="kpi"><div class="k">Sin asignar</div><div class="v" style="color:${S.unassigned>0?'var(--over)':'var(--muted)'}">${fmt(S.unassigned)}</div></div>`;
+  w.appendChild(grid);
+
+  // gasto por sobre
+  const m=monthTxns().filter(t=>t.type==='gasto');
+  const bySobre={};m.forEach(t=>{const e=envById(t.envId);const k=e?e.name:'Otro';bySobre[k]=(bySobre[k]||0)+t.amount});
+  const arr=Object.entries(bySobre).sort((a,b)=>b[1]-a[1]);
+  if(arr.length){
+    const max=arr[0][1];
+    const box=el('div','qbox');box.innerHTML='<h3>¿A dónde se fue?</h3>';
+    arr.forEach(([k,v])=>{
+      const e=S.envelopes.find(x=>x.name===k);
+      const sb=el('div','spentbar');
+      sb.innerHTML=`<div class="lab"><span>${esc(k)}</span><span class="amt">${fmt(v)}</span></div><div class="bar"><i style="width:${v/max*100}%;background:${e?e.color:'var(--muted)'}"></i></div>`;
+      box.appendChild(sb);
+    });
+    w.appendChild(box);
+  }
+
+  // reflexion kakebo
+  const qs=[
+    ['¿Qué gasto de este mes no valió la pena?','Reconocerlo es la mitad del trabajo para no repetirlo.'],
+    ['¿Cuál es tu meta para el próximo mes?','Subí el ahorro de a poco. Una mejora pequeña y sostenida gana.']
+  ];
+  qs.forEach((q,i)=>{
+    const box=el('div','qbox');
+    box.innerHTML=`<h3>${q[0]}</h3><p>${q[1]}</p>`;
+    const ta=el('textarea');ta.placeholder='Escribí acá…';
+    const key=nowYM()+'_'+i;
+    ta.value=S.notes[key]||'';
+    ta.oninput=()=>{S.notes[key]=ta.value;save()};
+    box.appendChild(ta);w.appendChild(box);
+  });
+  w.appendChild(el('p','tiny','Tu plata se guarda solo en este teléfono. Nadie más la ve.'));
+}
+
+/* ---------- navegación ---------- */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+    $('#v-'+b.dataset.v).classList.add('on');
+    document.querySelector('main').scrollTop=0;
+  };
+});
+
+/* ---------- modal helper ---------- */
+function openSheet(html){$('#sheet').innerHTML=html;$('#scrim').classList.add('on')}
+function closeSheet(){$('#scrim').classList.remove('on')}
+$('#scrim').onclick=e=>{if(e.target.id==='scrim')closeSheet()};
+
+/* ---------- INGRESO ---------- */
+$('#btnIngreso').onclick=()=>{
+  openSheet(`<h2>Entró plata</h2><p class="desc">Registrá lo que recibiste. Después lo repartimos en tus sobres.</p>
+    <div class="field"><label>Monto</label><div class="amount-in"><span>Bs</span><input id="inAmt" type="number" inputmode="decimal" placeholder="0" autofocus></div></div>
+    <div class="field"><label>¿De dónde? (opcional)</label><input id="inNote" class="txt-in" placeholder="Trabajo, asesoría, venta…"></div>
+    <button class="btn btn-pri" id="inGo">Continuar al reparto</button>`);
+  setTimeout(()=>$('#inAmt').focus(),200);
+  $('#inGo').onclick=()=>{
+    const a=parseFloat($('#inAmt').value);
+    if(!a||a<=0)return $('#inAmt').focus();
+    S.txns.push({id:'t'+Date.now(),type:'ingreso',amount:a,note:$('#inNote').value.trim(),date:Date.now()});
+    S.unassigned+=a;save();
+    openReparto();
+  };
+};
+
+/* ---------- REPARTO ---------- */
+function openReparto(){
+  if(S.unassigned<=0.001){closeSheet();return}
+  const sel={};S.envelopes.forEach(e=>sel[e.id]=true); // todos marcados por defecto
+  repStep1(sel);
+}
+
+/* paso 1 — checklist: ¿en qué repartís este ingreso? */
+function repStep1(sel){
+  const rows=S.envelopes.map(e=>`<button class="check-row ${sel[e.id]?'on':''}" data-id="${e.id}">
+      <span class="dot" style="background:${e.color}"></span>
+      <span class="cname">${esc(e.name)}</span>
+      ${e.type==='ahorro'?'<span class="tag">primero</span>':''}
+      <span class="box">${sel[e.id]?'✓':''}</span></button>`).join('');
+  openSheet(`<h2>¿En qué lo repartís?</h2><p class="desc">Entraron <b>${fmt(S.unassigned)}</b>. Marcá los sobres para este ingreso y te sugiero los montos.</p>
+    <div class="checklist">${rows}</div>
+    <button class="btn btn-pri" id="toAmts">Sugerir montos</button>
+    <button class="btn btn-ghost" id="repLater">Lo reparto después</button>`);
+  document.querySelectorAll('.check-row').forEach(b=>b.onclick=()=>{
+    sel[b.dataset.id]=!sel[b.dataset.id];
+    b.classList.toggle('on',sel[b.dataset.id]);
+    b.querySelector('.box').textContent=sel[b.dataset.id]?'✓':'';
+  });
+  $('#toAmts').onclick=()=>{
+    if(!S.envelopes.some(e=>sel[e.id])){alert('Elegí al menos un sobre.');return}
+    repStep2(sel);
+  };
+  $('#repLater').onclick=()=>{closeSheet();render()};
+}
+
+/* reparte el monto entre los sobres elegidos: ahorro primero (payPct), resto por peso recomendado */
+function recommend(chosen){
+  const amount=S.unassigned;
+  const ah=chosen.filter(e=>e.type==='ahorro');
+  const gs=chosen.filter(e=>e.type!=='ahorro');
+  const out={};
+  let savePart=ah.length?Math.min(amount,Math.round(amount*S.payPct/100)):0;
+  if(ah.length){const per=Math.floor(savePart/ah.length);ah.forEach(e=>out[e.id]=per);out[ah[0].id]+=savePart-per*ah.length}
+  const rest=amount-savePart;
+  const wsum=gs.reduce((a,e)=>a+(e.rec||10),0)||1;
+  gs.forEach(e=>out[e.id]=Math.round(rest*(e.rec||10)/wsum));
+  // ajusta redondeo para cuadrar exacto
+  let diff=amount-chosen.reduce((a,e)=>a+(out[e.id]||0),0);
+  const pool=gs.length?gs:chosen;
+  if(pool.length){const big=pool.reduce((m,e)=>(out[e.id]||0)>(out[m.id]||0)?e:m,pool[0]);out[big.id]=(out[big.id]||0)+diff}
+  return out;
+}
+
+/* paso 2 — montos sugeridos, editables */
+function repStep2(sel){
+  const chosen=S.envelopes.filter(e=>sel[e.id]).sort((a,b)=>(b.type==='ahorro')-(a.type==='ahorro'));
+  const rec=recommend(chosen);
+  const rows=chosen.map(e=>`<div class="rep-row ${e.type==='ahorro'?'first':''}">
+      <div class="name"><span class="dot" style="background:${e.color}"></span>${esc(e.name)}${e.type==='ahorro'?' <span class="tag" style="color:var(--save-deep);background:#FBF1D6;padding:2px 6px;border-radius:5px;font-weight:700">primero</span>':''}</div>
+      <div class="mini"><span>Bs</span><input class="repIn" data-id="${e.id}" type="number" inputmode="decimal" min="0" value="${rec[e.id]||''}" placeholder="0"></div></div>`).join('');
+  openSheet(`<h2>Montos sugeridos</h2><p class="desc">Te repartí <b>${fmt(S.unassigned)}</b> por porcentaje. Editá lo que quieras y aceptá.</p>
+    <div class="rep-head"><div class="k">Por repartir</div><div class="v mono" id="repLeft">Bs 0</div></div>
+    ${rows}
+    <button class="btn btn-save" id="repGo" style="margin-top:18px">Aceptar reparto</button>
+    <button class="btn btn-ghost" id="repBack">Volver a elegir</button>`);
+  const ins=[...document.querySelectorAll('.repIn')];
+  const upd=()=>{
+    const used=ins.reduce((a,i)=>a+Math.max(0,parseFloat(i.value)||0),0);
+    const left=S.unassigned-used;
+    const elv=$('#repLeft');elv.textContent=fmt(left);
+    elv.classList.toggle('done',Math.abs(left)<0.001);
+  };
+  ins.forEach(i=>i.oninput=upd);upd();
+  $('#repBack').onclick=()=>repStep1(sel);
+  $('#repGo').onclick=()=>{
+    const used=ins.reduce((a,i)=>a+Math.max(0,parseFloat(i.value)||0),0);
+    if(used>S.unassigned+0.001){alert('Estás repartiendo más de lo que entró. Bajá algún monto.');return}
+    ins.forEach(i=>{
+      const v=parseFloat(i.value)||0;if(v<=0)return;
+      const e=envById(i.dataset.id);
+      e.assigned+=v;e.balance+=v;
+      S.txns.push({id:'a'+Date.now()+Math.random(),type:'asignacion',amount:v,envId:e.id,date:Date.now()});
+    });
+    S.unassigned=Math.max(0,S.unassigned-used);
+    save();closeSheet();render();
+  };
+}
+
+/* ---------- GASTO ---------- */
+let gSel=null;
+$('#btnGasto').onclick=()=>{
+  gSel=null;
+  let chips=S.envelopes.map(e=>`<button data-id="${e.id}"><span class="dot" style="background:${e.color}"></span>${esc(e.name)}</button>`).join('');
+  openSheet(`<h2>Registrar gasto</h2><p class="desc">¿Cuánto y de qué sobre salió?</p>
+    <div class="field"><label>Monto</label><div class="amount-in"><span>Bs</span><input id="gAmt" type="number" inputmode="decimal" placeholder="0" autofocus></div></div>
+    <div class="field"><label>¿De qué sobre?</label><div class="pick" id="gPick">${chips}</div></div>
+    <div class="field"><label>Detalle (opcional)</label><input id="gNote" class="txt-in" placeholder="Almuerzo, recarga, taxi…"></div>
+    <button class="btn btn-dark" id="gGo">Registrar gasto</button>`);
+  setTimeout(()=>$('#gAmt').focus(),200);
+  document.querySelectorAll('#gPick button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#gPick button').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel');gSel=b.dataset.id;
+  });
+  $('#gGo').onclick=tryGasto;
+};
+function tryGasto(){
+  const a=parseFloat($('#gAmt').value);
+  if(!a||a<=0)return $('#gAmt').focus();
+  if(!gSel){const p=$('#gPick');p.style.animation='shake .3s';setTimeout(()=>p.style.animation='',300);return}
+  const e=envById(gSel);
+  const note=$('#gNote')?$('#gNote').value.trim():'';
+  const after=e.balance-a;
+  if(after<-0.001){
+    // aviso firme (no bloquea)
+    const over=Math.abs(after);
+    openSheet(`<div class="warn-sheet">
+      <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#DB5B40" stroke-width="2.4"><path d="M12 9v4M12 17h.01M10.3 3.8 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2>Te estás pasando</h2>
+      <p class="desc">En <b>${esc(e.name)}</b> te quedan <span class="mono">${fmt(e.balance)}</span> y querés gastar <span class="mono">${fmt(a)}</span>.<br>Te pasás <b class="mono" style="color:var(--over)">${fmt(over)}</b>.</p>
+      <div class="nudge">Si seguís, ese sobre queda en rojo y le sacás plata a otra cosa. ¿Lo podés dejar para después o sacarlo del sobre correcto?</div>
+      <button class="btn btn-danger" id="wYes">Gastar igual</button>
+      <button class="btn btn-pri" id="wNo" style="margin-top:10px">Mejor no</button>
+    </div>`);
+    $('#wNo').onclick=closeSheet;
+    $('#wYes').onclick=()=>doGasto(e,a,note);
+  }else{
+    doGasto(e,a,note);
+  }
+}
+function doGasto(e,a,note){
+  e.balance-=a;
+  S.txns.push({id:'t'+Date.now(),type:'gasto',amount:a,envId:e.id,note:note||'',date:Date.now()});
+  save();closeSheet();render();
+}
+
+/* ---------- editar sobre ---------- */
+$('#addEnv').onclick=()=>openEnvForm(null);
+function openEnvForm(e){
+  const isNew=!e;
+  const cur=e||{name:'',color:COLORS[Math.floor(Math.random()*COLORS.length)],type:'gasto',rec:10};
+  let colors=COLORS.map(c=>`<button data-c="${c}" class="${c===cur.color?'sel':''}" style="background:${c}"></button>`).join('');
+  openSheet(`<h2>${isNew?'Nuevo sobre':'Editar sobre'}</h2>
+    <div class="field"><label>Nombre</label><input id="eName" class="txt-in" value="${esc(cur.name)}" placeholder="Ej: Comida fuera"></div>
+    <div class="field"><label>Color</label><div class="colorpick" id="eColors">${colors}</div></div>
+    <div class="field"><label>Tipo</label><div class="pick" id="eType">
+      <button data-t="gasto" class="${cur.type!=='ahorro'?'sel':''}">Gasto</button>
+      <button data-t="ahorro" class="${cur.type==='ahorro'?'sel':''}">Ahorro</button></div></div>
+    <div class="field"><label>Peso sugerido en el reparto</label><div class="amount-in"><span>%</span><input id="eRec" type="number" inputmode="numeric" min="0" max="100" value="${cur.rec!=null?cur.rec:10}"></div>
+    <p class="tiny" style="text-align:left;margin-top:8px">Cuánto de cada ingreso te sugiere para este sobre. El ahorro usa el % de “págate primero”.</p></div>
+    <button class="btn btn-pri" id="eSave">${isNew?'Crear sobre':'Guardar'}</button>
+    ${isNew?'':'<button class="btn btn-danger" id="eDel" style="margin-top:10px">Eliminar sobre</button>'}`);
+  let selColor=cur.color,selType=cur.type==='ahorro'?'ahorro':'gasto';
+  document.querySelectorAll('#eColors button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#eColors button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');selColor=b.dataset.c});
+  document.querySelectorAll('#eType button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#eType button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');selType=b.dataset.t});
+  $('#eSave').onclick=()=>{
+    const nm=$('#eName').value.trim();if(!nm)return $('#eName').focus();
+    let rec=parseInt($('#eRec').value);if(isNaN(rec)||rec<0)rec=10;rec=Math.min(100,rec);
+    if(isNew){S.envelopes.push({id:'e'+Date.now(),name:nm,color:selColor,type:selType,limit:0,assigned:0,balance:0,rec})}
+    else{e.name=nm;e.color=selColor;e.type=selType;e.rec=rec}
+    save();closeSheet();render();
+  };
+  if(!isNew)$('#eDel').onclick=()=>{
+    if(Math.abs(e.balance)>0.001){if(!confirm('Este sobre tiene '+fmt(e.balance)+'. Si lo eliminás, esa plata vuelve a “sin asignar”. ¿Seguir?'))return;S.unassigned+=e.balance}
+    S.envelopes=S.envelopes.filter(x=>x.id!==e.id);
+    save();closeSheet();render();
+  };
+}
+$('#payPct').onchange=e=>{let v=parseInt(e.target.value)||0;v=Math.max(0,Math.min(90,v));S.payPct=v;e.target.value=v;save()};
+
+/* ---------- respaldo: exportar / importar ---------- */
+$('#btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const d=new Date();
+  const stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const a=document.createElement('a');
+  a.href=url;a.download='mi-plata-respaldo-'+stamp+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+};
+$('#btnImport').onclick=()=>$('#fileImport').click();
+$('#fileImport').onchange=ev=>{
+  const f=ev.target.files[0];if(!f){return}
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!d||!Array.isArray(d.envelopes)||!Array.isArray(d.txns))throw new Error('formato');
+      if(!confirm('Esto reemplaza tus datos actuales con los del respaldo. ¿Seguir?')){ev.target.value='';return}
+      S=d;
+      if(S.payPct==null)S.payPct=10;
+      if(S.unassigned==null)S.unassigned=0;
+      if(!S.notes)S.notes={};
+      S.envelopes.forEach(x=>{if(x.rec==null)x.rec=x.type==='ahorro'?S.payPct:10});
+      save();render();
+      alert('Respaldo importado correctamente.');
+    }catch(err){
+      alert('No pude leer ese archivo. Tiene que ser un respaldo de Mi Plata (.json).');
+    }
+    ev.target.value='';
+  };
+  r.readAsText(f);
+};
+
+/* shake keyframe */
+const st=document.createElement('style');st.textContent='@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}';document.head.appendChild(st);
+
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
