@@ -34,4 +34,4 @@ tu último .json para traer tus datos.
 ## Actualizar más adelante
 
 Reemplazá archivos en el repo y subí la versión en `sw.js`
-(`miplata-v1.1.0` → `v1.1.1`) para que el teléfono tome lo nuevo.
+(`miplata-v1.1.0` → `v1.1.1`) para que el teléfono tome lo nuevo. 
